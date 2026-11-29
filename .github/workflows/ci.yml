@@ -32,43 +32,17 @@ jobs:
       - run: pip install "ruff>=0.6"
       - run: ruff check .
 
+  # Current scope: SQLite. No database servers are started, so the PostgreSQL / MySQL / MariaDB / SQL Server integration
+  # tests skip themselves (their server variables are unset or the connection fails), exactly as in a local run. To run them,
+  # start the servers and set DATAPILOT_TEST_PG / DATAPILOT_TEST_MYSQL / DATAPILOT_TEST_MYSQL8 (see docs/DEVELOPMENT.md).
   tests-linux:
-    name: Tests (Linux, Python ${{ matrix.python }}, PostgreSQL/MySQL/MariaDB)
+    name: Tests (Linux, Python ${{ matrix.python }}, SQLite)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         python: ["3.11", "3.12"]
-    # Throw-away database servers for the integration tests. The passwords below are dummy values that exist only inside
-    # this CI job's containers.
-    services:
-      postgres:
-        image: postgres:16
-        env: { POSTGRES_USER: dp, POSTGRES_PASSWORD: dp_ci_only, POSTGRES_DB: dp_test }
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U dp" --health-interval 5s --health-timeout 5s --health-retries 20
-      mysql:
-        image: mysql:8.0
-        env: { MYSQL_ROOT_PASSWORD: root_ci_only, MYSQL_DATABASE: dp_test, MYSQL_USER: dp, MYSQL_PASSWORD: dp_ci_only }
-        ports: ["3306:3306"]
-        options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot_ci_only" --health-interval 5s --health-timeout 5s
-          --health-retries 30
-      mariadb:
-        image: mariadb:10.11
-        env: { MARIADB_ROOT_PASSWORD: root_ci_only, MARIADB_DATABASE: dp_test, MARIADB_USER: dp, MARIADB_PASSWORD: dp_ci_only }
-        ports: ["3307:3306"]
-        options: >-
-          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s
-          --health-retries 30
-    env:
-      # MySQL/MariaDB are outside the current product scope but their implementation is kept tested.
-      DATAPILOT_ENABLE_LEGACY_ENGINES: "1"
-      DATAPILOT_TEST_PG: 127.0.0.1:5432:dp_test:dp:dp_ci_only
-      DATAPILOT_TEST_MYSQL: 127.0.0.1:3307:dp_test:dp:dp_ci_only
-      DATAPILOT_TEST_MYSQL8: 127.0.0.1:3306:dp_test:dp:dp_ci_only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -81,14 +55,18 @@ jobs:
         run: python -m pytest -q -rs tests
 
   tests-windows:
-    name: Tests (Windows, Python 3.12)
+    name: Tests (Windows, Python ${{ matrix.python }}, SQLite)
     runs-on: windows-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
