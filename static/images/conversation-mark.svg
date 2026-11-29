@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="">
+  <!-- Empty-conversation mark: a speech bubble holding the DataPilot query path. Original artwork, Apache-2.0 with this project. -->
+  <path d="M12 10h40a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H30l-11 9v-9h-7a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="#17634d"/>
+  <path d="M17 36 L27 29 L34 32 L46 19" fill="none" stroke="#dcf6a2" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="17" cy="36" r="3.6" fill="#17634d" stroke="#dcf6a2" stroke-width="2.8"/>
+  <circle cx="30.5" cy="30.5" r="3.6" fill="#17634d" stroke="#dcf6a2" stroke-width="2.8"/>
+  <circle cx="46" cy="19" r="4.2" fill="#dcf6a2"/>
+</svg>

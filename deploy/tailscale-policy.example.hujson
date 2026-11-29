@@ -1,0 +1,32 @@
+// Example tailnet access policy for sharing one DataPilot server over Tailscale.
+// Copy to deploy/tailscale-policy.hujson (git-ignored), replace SERVER_TAILSCALE_IP with your server's Tailscale IPv4
+// address (`tailscale ip -4`), then apply it with scripts/ops/tailscale-apply-policy.ps1 (validated by the Tailscale API
+// first) or paste it into the admin console's JSON editor. Everything not granted is denied.
+{
+	"grants": [
+		// 1. Your own devices (members of this tailnet) may reach each other, limited to devices of the same owner.
+		{
+			"src": ["autogroup:member"],
+			"dst": ["autogroup:self"],
+			"ip":  ["*"],
+		},
+		// 2. People the server is SHARED with: DataPilot's HTTPS port only. No other port, protocol or device.
+		{
+			"src": ["autogroup:shared"],
+			"dst": ["SERVER_TAILSCALE_IP"],
+			"ip":  ["tcp:5443"],
+		},
+	],
+
+	// Tailscale SSH is not used; no ssh rules means it is disabled.
+	"ssh": [],
+
+	// Tests run on every save; a failing test rejects the whole save. Tests must name a specific identity (a login, group,
+	// tag or host), not an autogroup. Example, once the shared user's login is known:
+	// {
+	// 	"src":    "SHARED_USER_LOGIN",
+	// 	"accept": ["SERVER_TAILSCALE_IP:5443"],
+	// 	"deny":   ["SERVER_TAILSCALE_IP:5003", "SERVER_TAILSCALE_IP:11434", "SERVER_TAILSCALE_IP:3389", "SERVER_TAILSCALE_IP:445"],
+	// },
+	"tests": [],
+}

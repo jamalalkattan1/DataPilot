@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/datapilot-mark.svg') }}">
+<title>Sign in — {{ app_name }}</title>
+<link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
+</head>
+<body class="auth-body">
+  {% include "_auth_intro.html" %}
+  <main class="auth-main">
+  <div class="auth-card">
+    <h1>Sign in</h1>
+    <p class="auth-subtitle">Sign in to your DataPilot workspace.</p>
+
+    <form id="login-form">
+      <label for="identifier">Username or email</label>
+      <input type="text" id="identifier" required autocomplete="username">
+      <label for="password">Password</label>
+      <input type="password" id="password" required autocomplete="current-password">
+      <p class="field-hint auth-forgot"><a href="{{ url_for('forgot_password_page') }}">Forgot password?</a></p>
+      <button type="submit" class="btn-primary">Sign in</button>
+      <div id="login-status" class="status" role="status"></div>
+    </form>
+
+    <form id="mfa-form" style="display:none">
+      <div id="mfa-enrol" style="display:none">
+        <p>Scan this code with your authenticator app, then enter the 6-digit code it shows.</p>
+        <div id="mfa-qr" class="center"></div>
+        <p class="tagline">Key: <code id="mfa-secret"></code></p>
+      </div>
+      <label id="mfa-label" for="mfa-code">Authentication code (or a recovery code)</label>
+      <input type="text" id="mfa-code" autocomplete="one-time-code" required>
+      <button type="submit" class="btn-primary">Verify</button>
+      <div id="mfa-status" class="status" role="status"></div>
+    </form>
+
+    <div id="mfa-codes" style="display:none">
+      <p>Store these recovery codes somewhere safe. Each works once and they are shown only now.</p>
+      <pre id="mfa-codes-list"></pre>
+      <button type="button" class="btn-primary" onclick="window.location.href='/'">Continue</button>
+    </div>
+
+
+    <p class="auth-switch">Don't have an account? <a href="{{ url_for('register_page') }}">Create one</a></p>
+  </div>
+  </main>
+
+<script src="{{ asset_url('js/password_toggle.js') }}"></script>
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const submit = e.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  const statusEl = document.getElementById("login-status");
+  statusEl.textContent = "Logging in...";
+  statusEl.className = "status";
+  try {
+    const resp = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        identifier: document.getElementById("identifier").value,
+        password: document.getElementById("password").value,
+      }),
+    });
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error);
+    if (data.mfa_required || data.mfa_enrollment_required) {
+      document.getElementById("login-form").style.display = "none";
+      document.getElementById("mfa-form").style.display = "";
+      if (data.mfa_enrollment_required) {
+        const st = await (await fetch("/api/auth/mfa/enroll/start", { method: "POST" })).json();
+        if (!st.ok) throw new Error(st.error);
+        document.getElementById("mfa-enrol").style.display = "";
+        document.getElementById("mfa-qr").innerHTML = st.qr_svg;
+        document.getElementById("mfa-secret").textContent = st.secret;
+        document.getElementById("mfa-form").dataset.mode = "enrol";
+      }
+      statusEl.textContent = "";
+      return;
+    }
+    window.location.href = "/";
+  } catch (err) {
+    statusEl.textContent = err.message;
+    statusEl.className = "status err";
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+document.getElementById("mfa-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const el = document.getElementById("mfa-status");
+  const enrol = e.target.dataset.mode === "enrol";
+  try {
+    const resp = await fetch(enrol ? "/api/auth/mfa/enroll/confirm" : "/api/auth/mfa/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: document.getElementById("mfa-code").value.trim() }),
+    });
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error);
+    if (data.recovery_codes) {
+      document.getElementById("mfa-form").style.display = "none";
+      document.getElementById("mfa-codes").style.display = "";
+      document.getElementById("mfa-codes-list").textContent = data.recovery_codes.join("\n");
+      return;
+    }
+    window.location.href = "/";
+  } catch (err) {
+    el.textContent = err.message;
+    el.className = "status err";
+  }
+});
+
+</script>
+</body>
+</html>

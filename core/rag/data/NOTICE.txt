@@ -1,0 +1,15 @@
+english_words.txt is a list of common English words (Zipf frequency >= 2.8) derived from the wordfreq project
+(https://github.com/rspeer/wordfreq, data licensed CC BY-SA 4.0, Robyn Speer and contributors). It is redistributed under the same
+licence and used only to decide whether an identifier token is an ordinary English word.
+
+general_nouns.tsv is derived from Princeton WordNet 3.0 (https://wordnet.princeton.edu): "WordNet 3.0 Copyright 2006 by Princeton
+University. All rights reserved." Permission to use, copy, modify and distribute this data for any purpose and without fee is granted
+provided the copyright notice appears in all copies (WordNet licence). Rebuild with scripts/build_general_lexicon.py.
+
+wordvec.npz holds 128-dimensional word vectors derived (PCA, float16) from the spaCy en_core_web_lg 3.8.0 package (MIT licence,
+https://github.com/explosion/spacy-models), restricted to the English word lists above and the universal glossary; no Industry Pack
+vocabulary. Rebuild with scripts/build_word_vectors.py.
+
+proper_nouns.txt lists WordNet 3.0 nouns whose every sense is a named instance (WordNet licence, as above).
+
+minilm/ holds sentence-transformers/all-MiniLM-L6-v2 (Apache License 2.0); see minilm/NOTICE.txt.

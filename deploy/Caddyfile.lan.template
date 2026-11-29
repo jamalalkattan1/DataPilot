@@ -1,0 +1,28 @@
+# DataPilot LAN HTTPS (2026-11-29). scripts/ops/start-production.ps1 fills in the placeholders and writes the runtime file to
+# instance/caddy/Caddyfile; edit this template, not the generated file.
+#   {{SITES}}     the addresses clients use, e.g. https://192.168.1.20:5443, https://my-pc:5443, https://localhost:5443
+#   {{UPSTREAM}}  the waitress app on loopback, e.g. 127.0.0.1:5003
+#   {{ACCESS_LOG}} log file
+# Certificates come from Caddy's own local CA ("tls internal"): browsers show a one-time warning unless that CA's root
+# certificate is trusted on the client. Nothing is exposed to the internet; only this port is opened on the LAN.
+{
+	admin localhost:2019
+	auto_https disable_redirects
+	local_certs
+	skip_install_trust
+}
+
+{{SITES}} {
+	tls internal
+	encode gzip
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy {{UPSTREAM}}
+	log {
+		output file {{ACCESS_LOG}} {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}

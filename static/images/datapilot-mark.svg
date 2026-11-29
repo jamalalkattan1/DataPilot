@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DataPilot">
+  <!-- DataPilot mark: a query path rising through three data nodes. Original artwork, Apache-2.0 with this project. -->
+  <rect width="64" height="64" rx="15" fill="#17382f"/>
+  <path d="M14 45 L28 35 L36 39 L50 19" fill="none" stroke="#c9f27a" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="14" cy="45" r="5" fill="#17382f" stroke="#c9f27a" stroke-width="3.4"/>
+  <circle cx="32" cy="37" r="5" fill="#17382f" stroke="#c9f27a" stroke-width="3.4"/>
+  <circle cx="50" cy="19" r="5.6" fill="#c9f27a"/>
+</svg>

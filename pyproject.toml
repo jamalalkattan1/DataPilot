@@ -1,0 +1,24 @@
+# Tool configuration for DataPilot. DataPilot is an application, not an installable package: dependencies are in
+# requirements*.txt and it runs from this folder (python serve.py / python app.py).
+
+[project]
+name = "datapilot"
+version = "1.0.0"
+description = "Ask your databases in plain language, answered by a local AI (Ollama), with validated read-only SQL."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+extend-exclude = ["third_party", "core/rag/data", ".venv", ".venv-*"]
+
+[tool.ruff.lint]
+# CI gate: syntax errors, invalid comparisons/statements and undefined names must be zero.
+# Clean-up backlog (not yet a gate): `ruff check . --select F,B --statistics` (unused imports, duplicate dict keys, ...).
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

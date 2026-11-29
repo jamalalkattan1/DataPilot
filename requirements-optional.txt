@@ -1,0 +1,15 @@
+# Optional features. Install only what you use:  pip install -r requirements-optional.txt
+# Every package here is imported lazily: DataPilot runs without it and explains what is missing when the feature is used.
+
+# MongoDB connections (core/engines/mongodb.py)
+pymongo>=4.10,<5
+
+# Microsoft SQL Server connections (core/engines/mssql.py). Also needs Microsoft's "ODBC Driver 17/18 for SQL Server"
+# installed on the operating system (see docs/DATABASES.md).
+pyodbc>=5.1,<6
+
+# PDF company documents (core/rag/company_docs.py)
+pypdf>=6.21.4
+
+# AWS KMS envelope encryption of tenant keys (core/kms.py, DATAPILOT_KMS_PROVIDER=aws)
+boto3>=1.34

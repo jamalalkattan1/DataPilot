@@ -1,0 +1,21 @@
+Verbatim copies of WrenAI source files (not modified), kept so that DATAPILOT's adapted code can be compared with the original.
+
+Upstream repository : https://github.com/Canner/WrenAI
+Branch / commit     : main @ 6e8ac818d443eb3a42bd58f63b564a4b459c2da6 (committed 2026-11-10T08:14:15Z)
+Package             : core/wren (PyPI "wrenai") version 0.18.0
+Licence             : Apache License 2.0 for core/** (root LICENSE path map; core/wren/pyproject.toml license = Apache-2.0)
+Copyright           : Copyright 2024 Canner, Inc. (LICENSE-APACHE-2.0 appendix); trademarks "Wren"/"WrenAI" are not licensed
+Retrieved           : from the owner-provided archive WrenAI-main.zip; verified byte-identical to GitHub on 2026-11-12 by
+                      git blob SHA (local `git hash-object` == GitHub contents API `sha`) and size
+
+git blob SHA                               size    upstream path                                   file here
+615dba04b8e37e46c1c41e2945003ad9b10f4615   62779   core/wren/src/wren/agent_sql.py                 agent_sql.py
+9d26bbbfc5c1b29373e0836b524b8dcb17b2c840    9926   core/wren/src/wren/read_only.py                 read_only.py
+41773da41ab2c6b07bc074a2df89b1a04ae736e8   94366   core/wren/src/wren/agent_service.py             agent_service.py
+66da156b164c2544e1c25d28bf0656b2a6255835  121001   core/wren/tests/unit/test_agent_sql.py          test_agent_sql.py
+675a2e6a547d88dc257c3a58dccf732162e11644    2214   LICENSE                                         LICENSE
+a2d2601254b21ff70d48343b560ab28e6df8ed83   11342   LICENSE-APACHE-2.0                              LICENSE-APACHE-2.0
+
+Adapted into DATAPILOT (modified): core/planning/date_windows.py (from agent_sql.py, read_only.py, agent_service.py) and
+tests/test_date_windows_upstream.py (from test_agent_sql.py). See THIRD_PARTY_NOTICES.md for the list of modifications.
+These files are not imported or executed by DATAPILOT.

@@ -1,0 +1,577 @@
+{% from '_icons.html' import icon, brand_mark %}
+{% set workspace_role = principal.workspace_role if principal is defined else 'user' %}
+{% set advanced = workspace_role in ('expert', 'admin') %}
+{% set role_label = {'admin': 'Administrator', 'expert': 'SQL expert'}.get(workspace_role, 'Member') %}
+{% set waiting = access_state.waiting if access_state is defined else false %}
+{% set default_page = 'waiting' if waiting else 'chat' %}
+{% set can_manage_db = principal is defined and principal.has('connection:manage') %}
+{% macro avatar(cls='avatar') -%}
+<i class="{{ cls }}" data-avatar aria-hidden="true">{% if avatar_version %}<img src="{{ url_for('api_avatar_get', v=avatar_version) }}" alt="">{% else %}{{ (username or '?')[:1]|upper }}{% endif %}</i>
+{%- endmacro %}
+{% macro nav_item(key, title) -%}
+  <button class="tab-btn{% if key == default_page %} active{% endif %}" type="button" data-tab="{{ key }}"{% if key == 'admin' %} id="admin-tab-btn"{% endif %} aria-controls="tab-{{ key }}"{% if key == default_page %} aria-current="page"{% endif %}>
+    {{ icon(key) }}<span>{{ title }}</span>
+    {% if key == 'approvals' %}<span id="approvals-count" class="count-chip hidden"></span>{% endif %}
+  </button>
+{%- endmacro %}
+{% macro connection_sharing() -%}
+<div class="admin-card hidden" id="admin-conns-card">
+  <h2>Database access</h2>
+  <p class="manage-sub">See who can view, ask questions about and manage each connected database, grant or revoke access, and answer access requests.</p>
+  <button type="button" class="btn-secondary small" data-go-to="access">{{ icon('access') }} Open Database access</button>
+</div>
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/datapilot-mark.svg') }}">
+<title>{{ app_name }} &mdash; Conversational Database Assistant</title>
+<link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/access.css') }}">
+<script src="{{ asset_url('js/charts.js') }}"></script>
+</head>
+<body data-workspace-role="{{ workspace_role }}" data-waiting="{{ 'true' if waiting else 'false' }}" data-default-page="{{ default_page }}" data-can-verify="{{ 'true' if workspace_role == 'expert' and principal.has('feedback:approve') else 'false' }}" data-can-feedback="{{ 'true' if principal is defined and principal.has('feedback:submit') else 'false' }}" data-can-connect="{{ 'true' if principal is defined and principal.has('connection:manage') else 'false' }}" data-can-export="{{ 'true' if principal is defined and principal.has('query:export') else 'false' }}" data-can-reindex="{{ 'true' if principal is defined and principal.has('index:manage') else 'false' }}">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-leading">
+    <button id="sidebar-toggle" class="icon-button sidebar-toggle" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
+    <a class="brand" href="{{ url_for('index') }}" aria-label="{{ app_name }} home">{{ brand_mark() }}<span>{{ app_name }}</span></a>
+  </div>
+  <div class="topbar-workspace">
+    <span class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="current-view">Chat</strong></span>
+    <div class="topbar-right">
+      <span id="workspace-connection" class="connection-indicator" role="status">No database connected</span>
+      <details class="profile-menu" id="profile-menu">
+        <summary aria-label="Account menu">{{ avatar('avatar avatar-sm') }}<span>{{ username }}</span>{{ icon('chevron') }}</summary>
+        <div class="profile-actions">
+          <div class="profile-card">{{ avatar('avatar') }}<div><strong>{{ username }}</strong><span>{{ role_label }}</span></div></div>
+          <button type="button" data-go-to="account">{{ icon('account') }} Account settings</button>
+          <button type="button" id="logout-btn">{{ icon('logout') }} Sign out</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <nav class="tabs" aria-label="Workspace navigation">
+      {% if waiting %}{{ nav_item('waiting', 'Database access') }}{% endif %}
+      <div class="nav-group"{% if waiting %} hidden{% endif %}>
+      <p class="nav-label">Explore</p>
+      {{ nav_item('chat', 'Chat') }}
+      {{ nav_item('overview', 'Database overview') }}
+      {{ nav_item('dashboard', 'Dashboard') }}
+      {{ nav_item('insights', 'Insights') }}
+      {{ nav_item('results', 'Results') }}
+      {% if advanced %}
+        <p class="nav-label">Data tools</p>
+        {{ nav_item('connections', 'Database connections') }}
+        {% if can_manage_db %}{{ nav_item('access', 'Database access') }}{% endif %}
+        {{ nav_item('schema', 'Discover schema') }}
+        {{ nav_item('dictionary', 'Data dictionary') }}
+        {{ nav_item('approvals', 'Approvals') }}
+      {% endif %}
+      {% if workspace_role == 'admin' %}{{ nav_item('admin', 'Admin') }}{% endif %}
+      </div>
+    </nav>
+    <section class="history-panel" aria-labelledby="history-heading"{% if waiting %} hidden{% endif %}>
+      <div class="history-heading">
+        <h2 id="history-heading">Conversations</h2>
+        <div class="history-actions">
+          <button id="clear-history-btn" class="icon-button hidden" type="button" aria-label="Clear all conversations" title="Clear all conversations">{{ icon('trash') }}</button>
+          <button id="new-chat-btn" class="icon-button" type="button" aria-label="New conversation" title="New conversation">{{ icon('plus') }}</button>
+        </div>
+      </div>
+      <div id="history-list" class="history-list" aria-live="polite"><p class="history-empty">Loading conversations…</p></div>
+    </section>
+    <nav class="sidebar-footer" aria-label="Account navigation">
+      <button class="tab-btn account-card" type="button" data-tab="account" data-label="Account" aria-controls="tab-account" aria-label="Account settings for {{ username }}">
+        {{ avatar('avatar') }}
+        <span class="acct-text"><span class="acct-name">{{ username }}</span><span class="acct-role">{{ role_label }}</span></span>
+        {{ icon('chevron', 'icon acct-chevron') }}
+      </button>
+    </nav>
+  </aside>
+
+  <main class="main" id="main-content" tabindex="-1">
+    {% if waiting %}
+    <section id="tab-waiting" class="tab-content active" aria-labelledby="waiting-heading">
+      <div class="waiting-screen">
+        <div class="waiting-card">
+          <span class="waiting-mark" aria-hidden="true">{{ icon('clock') }}</span>
+          <h1 id="waiting-heading">Waiting for the SQL Expert to connect the database.</h1>
+          <p class="waiting-lead">Your account is ready. When a SQL Expert or an Admin connects a database and gives you access, it appears
+            here automatically &mdash; you do not need to do anything else.</p>
+          <ol class="waiting-steps">
+            <li><strong>A SQL Expert connects the database</strong><span>Only SQL Experts and Admins can connect databases.</span></li>
+            <li><strong>They give your account access</strong><span>You will see exactly the databases shared with you.</span></li>
+            <li><strong>You explore and ask questions</strong><span>Read the database overview and ask questions in plain language.</span></li>
+          </ol>
+          <div class="waiting-actions">
+            <button id="open-ticket-btn" class="btn-primary" type="button">{{ icon('ticket') }} Open a Ticket</button>
+            <button id="waiting-refresh" class="btn-secondary" type="button">Check again</button>
+          </div>
+          <p id="waiting-status" class="status" role="status" aria-live="polite"></p>
+          <div id="waiting-tickets" class="waiting-tickets hidden">
+            <h2>Your requests</h2>
+            <ul id="waiting-ticket-list" class="ticket-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% else %}
+    <section id="tab-overview" class="tab-content" aria-labelledby="overview-heading">
+      <div class="page-head">
+        <div><h1 id="overview-heading">Database overview</h1><p>What the database contains, explained in plain words from what DataPilot discovered.</p></div>
+        <div class="overview-picker hidden">
+          <label for="overview-db" class="overview-picker-label">Active database</label>
+          <div class="overview-picker-row">
+            <select id="overview-db"></select>
+            <button id="overview-connect-new" type="button" class="btn-secondary small hidden" data-go-to="connections">{{ icon('plus') }} Connect a new database</button>
+          </div>
+          <span id="overview-switch-status" class="status" role="status"></span>
+        </div>
+      </div>
+      <section id="ov-intro" class="ov-intro hidden" aria-labelledby="ov-intro-heading">
+        <span class="ov-intro-icon" aria-hidden="true">{{ icon('overview') }}</span>
+        <div class="ov-intro-body">
+          <h2 id="ov-intro-heading">Understanding your data</h2>
+          <p id="ov-intro-lead" class="ov-intro-lead"></p>
+          <ul id="ov-intro-points" class="ov-intro-points"></ul>
+          <p id="ov-intro-note" class="ov-intro-note"></p>
+        </div>
+      </section>
+      <div id="overview-loading" class="ov-loading hidden" role="status"><span class="spinner" aria-hidden="true"></span> Reading what DataPilot knows about this database…</div>
+      <div id="overview-empty" class="manage-empty empty-action hidden"></div>
+      <div id="overview-error" class="status err hidden" role="alert"></div>
+      <div id="overview-unsaved" class="unsaved-card admin-card hidden"></div>
+      <div id="overview-body" class="overview hidden">
+        <section class="ov-hero">
+          <div class="ov-hero-text">
+            <p class="ov-eyebrow" id="ov-dbtype"></p>
+            <h2 id="ov-name"></h2>
+            <p id="ov-about" class="ov-about"></p>
+            <div class="ov-actions">
+              <button id="ov-ask" type="button" class="btn-primary small hidden">{{ icon('chat') }} Ask a question about it</button>
+              <span id="ov-access" class="badge"></span>
+            </div>
+          </div>
+          <dl id="ov-stats" class="ov-stats"></dl>
+        </section>
+        <details class="ov-legend">
+          <summary>How sure is DataPilot? What the labels mean</summary>
+          <ul>
+            <li><span class="cert cert-confirmed">Confirmed</span> a person confirmed it, or the database itself declares it.</li>
+            <li><span class="cert cert-likely">Fairly sure</span> DataPilot worked it out from names and data and is fairly sure.</li>
+            <li><span class="cert cert-uncertain">Best guess</span> DataPilot's best guess; it may be wrong.</li>
+            <li><span class="cert cert-unknown">Not understood yet</span> DataPilot could not tell what this is, so no description is shown.</li>
+          </ul>
+        </details>
+        <nav class="ov-tabs" aria-label="Overview sections">
+          <button type="button" class="ov-tab active" data-ov="map" aria-pressed="true">Map</button>
+          <button type="button" class="ov-tab" data-ov="tables" aria-pressed="false">Tables &amp; columns</button>
+          <button type="button" class="ov-tab" data-ov="relationships" aria-pressed="false">How things connect</button>
+        </nav>
+        <section id="ov-map" class="ov-pane"></section>
+        <section id="ov-tables" class="ov-pane hidden">
+          <div class="ov-tables-tools">
+            <input id="ov-search" type="search" placeholder="Search tables and columns…" aria-label="Search tables and columns">
+            <select id="ov-filter" aria-label="Filter by certainty">
+              <option value="">All tables</option>
+              <option value="known">Understood</option>
+              <option value="unknown">Not understood yet</option>
+            </select>
+          </div>
+          <div id="ov-table-list" class="ov-table-list"></div>
+        </section>
+        <section id="ov-relationships" class="ov-pane hidden"></section>
+      </div>
+    </section>
+    {% if can_manage_db %}
+    <section id="tab-access" class="tab-content" aria-labelledby="access-heading">
+      <div class="page-head">
+        <div><h1 id="access-heading">Database access</h1><p>Who can see each database, who can ask questions about it and who can manage it.</p></div>
+        <div class="page-head-actions">
+          <button type="button" class="btn-secondary small" data-go-to="connections">{{ icon('plus') }} Connect a new database</button>
+        </div>
+      </div>
+      <div class="access-legend">
+        <div class="legend-item"><span class="lvl lvl-view">View</span>
+          <p><strong>Uses the database:</strong> overview, questions in Chat, results, dashboards and insights. Cannot connect,
+            change or delete connections, and cannot share the database.</p></div>
+        <div class="legend-item"><span class="lvl lvl-query">Query</span>
+          <p><strong>Everything View can do, plus managing</strong> this connection and who can access it: gives View or Query to
+            existing users and revokes access. Only for SQL Experts and Admins (Normal Users never manage connections).</p></div>
+        <p class="meta legend-note">Neither level changes anyone's account type: account types (Normal User, SQL Expert, Admin) are set on the Admin page.</p>
+      </div>
+      <section class="admin-card access-requests" aria-labelledby="requests-heading">
+        <div class="card-head"><h2 id="requests-heading">Access requests</h2><span id="requests-count" class="count-chip hidden"></span></div>
+        <div id="access-requests" class="request-list"></div>
+      </section>
+      <div id="access-current" class="admin-card unsaved-card hidden"></div>
+      <div id="access-status" class="status" role="status" aria-live="polite"></div>
+      <div id="access-list" class="access-list"><p class="manage-empty">Loading…</p></div>
+    </section>
+    {% endif %}
+    {% endif %}
+    <section id="tab-connections" class="tab-content" aria-labelledby="connections-heading">
+      <div class="page-head"><div><h1 id="connections-heading">Database connections</h1><p>Choose a saved connection or connect a database for analysis.</p></div></div>
+    <div id="connect-panel" class="panel">
+      <h2>Connect a database</h2>
+
+      <div id="saved-connections-wrap" class="field-group hidden">
+        <h3>Switch database</h3>
+        <p class="manage-sub">Choose a saved database to make it the active one. Your other saved connections stay as they are.</p>
+        <div id="saved-connections-list" class="saved-list"></div>
+      </div>
+
+      <form id="new-connection-fields" class="connect-fields">
+      <label for="db_type">Database type</label>
+      <select id="db_type">
+        <option value="sqlite">SQLite</option>
+        <option value="postgresql">PostgreSQL</option>
+        <option value="mssql">Microsoft SQL Server</option>
+        <option value="mongodb">MongoDB</option>
+        {% if legacy_engines %}<!-- outside the current scope (ADR-017); shown only when re-enabled -->
+        <option value="mysql">MySQL</option>
+        <option value="mariadb">MariaDB</option>
+        {% endif %}
+      </select>
+
+      <div id="sqlite-fields" class="field-group">
+        <label for="sqlite_file">Upload your SQLite file <span class="hint">Required: a .db, .sqlite or .sqlite3 file.</span></label>
+        <input type="file" id="sqlite_file" accept=".db,.sqlite,.sqlite3" required>
+      </div>
+
+      <div id="server-fields" class="field-group hidden">
+        <div class="field-row">
+          <div>
+            <label for="host">Host</label>
+            <input type="text" id="host" placeholder="localhost">
+          </div>
+          <div class="field-narrow">
+            <label for="port">Port</label>
+            <input type="text" id="port" placeholder="5432">
+          </div>
+        </div>
+        <label for="database">Database name</label>
+        <input type="text" id="database" placeholder="my_database">
+        <label for="username">Username <span class="hint" id="username-hint"></span></label>
+        <input type="text" id="username" placeholder="admin">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••••">
+      </div>
+
+      <div class="field-group">
+        <label class="checkbox-row"><input type="checkbox" id="save-connection-toggle" checked> Save this connection so it can be reopened and shared with others</label>
+        <input type="text" id="save-connection-name" placeholder="Connection name" aria-label="Connection name">
+      </div>
+
+      <button id="connect-btn" class="btn-primary" type="submit">Connect database</button>
+      </form>
+      <div id="connect-status" class="status" role="status"></div>
+      <div id="connection-next" class="next-actions hidden">
+        <button type="button" class="btn-primary small" data-go-to="chat">Ask a question</button>
+        <button type="button" class="btn-secondary small" data-go-to="schema">Browse schema</button>
+      </div>
+      <p id="connections-empty" class="manage-empty hidden">Ask your administrator to share a database with you.</p>
+    </div>
+      {% if workspace_role == 'expert' %}{{ connection_sharing() }}{% endif %}
+    </section>
+
+    <section id="tab-schema" class="tab-content" aria-labelledby="schema-heading">
+      <div class="page-head">
+        <div><h1 id="schema-heading">Discover schema</h1><p>Browse the tables and columns available for analysis.</p></div>
+        <button type="button" class="btn-secondary small" data-go-to="dictionary">{{ icon('dictionary') }} Data dictionary</button>
+      </div>
+      <div id="schema-empty" class="manage-empty empty-action">
+        <p>Connect a database to explore its schema.</p>
+        <button type="button" class="btn-secondary small" data-go-to="connections">Choose a database</button>
+      </div>
+    <div id="schema-panel" class="panel hidden">
+      <h2><button id="schema-toggle" class="collapsible" type="button" aria-controls="schema-tree" aria-expanded="true">{{ icon('schema') }} Tables {{ icon('chevron', 'icon chevron') }}</button></h2>
+      <div id="index-status" class="index-status hidden">
+        <div class="index-line">
+          <span id="index-state-text"></span>
+          <button id="reindex-btn" class="btn-link" type="button">Re-index</button>
+        </div>
+        <div class="index-bar"><div id="index-bar-fill"></div></div>
+      </div>
+      <div id="schema-tree" class="schema-tree"></div>
+      <button id="disconnect-btn" class="btn-secondary small">Disconnect</button>
+    </div>
+      <section id="schema-relationships" class="schema-relationships hidden" aria-labelledby="relationship-heading">
+        <h2 id="relationship-heading" class="manage-section">Relationships</h2>
+        <div id="schema-relations-list" class="rel-list"></div>
+      </section>
+    </section>
+
+    <section id="tab-chat" class="tab-content{% if default_page == 'chat' %} active{% endif %}" aria-labelledby="chat-heading">
+      <div class="page-head chat-head">
+        <div><h1 id="chat-heading">Chat</h1><p>Ask questions about a connected database.</p></div>
+        {% if advanced %}<button id="change-chat-db" type="button" class="btn-secondary small hidden" data-go-to="connections">{{ icon('connections') }} Change database</button>{% endif %}
+      </div>
+      {% if not advanced and principal is defined and principal.has('connection:use') %}
+      <div id="chat-connection-picker" class="chat-connection-picker hidden">
+        <label for="chat-saved-connection">Available database</label>
+        <select id="chat-saved-connection"><option value="">Choose a connection</option></select>
+        <button id="chat-connect-btn" class="btn-secondary small" type="button" disabled>Connect</button>
+        <span id="chat-connect-status" class="status" role="status"></span>
+      </div>
+      {% endif %}
+      <div id="chat-log" class="chat-log" role="log" aria-label="Conversation">
+        <div id="chat-empty" class="chat-empty">
+          <span class="chat-empty-mark"><img src="{{ url_for('static', filename='images/conversation-mark.svg') }}" alt="" width="38" height="38"></span>
+          <h2>Choose a database to start</h2>
+          {% if advanced %}
+          <p>Pick a saved connection or upload a SQLite file.</p>
+          <button type="button" class="btn-primary" data-go-to="connections">Choose a database</button>
+          {% else %}
+          <p id="chat-connection-help">Use a database shared with you or resume a conversation from your history.</p>
+          {% endif %}
+        </div>
+      </div>
+      <p id="chat-input-status" class="status err" role="status"></p>
+      <form id="chat-form" class="chat-input-row">
+        <textarea id="chat-input" aria-label="Ask a question" placeholder="Ask a question about your data…" rows="1" autocomplete="off"></textarea>
+        <button type="submit" class="btn-primary btn-send" aria-label="Send question">{{ icon('send') }}</button>
+      </form>
+      <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
+    </section>
+
+    <section id="tab-results" class="tab-content" aria-labelledby="results-heading">
+      <div class="page-head"><div><h1 id="results-heading" tabindex="-1">Results</h1><p>Inspect and export the rows returned by your latest query.</p></div></div>
+      <div class="results-toolbar">
+        <input id="results-search" type="search" aria-label="Search results" placeholder="Search results…" disabled>
+        <div id="export-actions" class="toolbar-right hidden">
+          <button id="export-csv" class="btn-secondary small">Export CSV</button>
+          <button id="export-xlsx" class="btn-secondary small">Export Excel</button>
+          <button id="export-pdf" class="btn-secondary small">Export PDF</button>
+        </div>
+      </div>
+      <div id="previous-result" class="next-actions hidden">
+        <p class="meta">You’re viewing a previous result or part of an answer.</p>
+        <button id="latest-results-btn" type="button" class="btn-secondary small">View latest query result</button>
+      </div>
+      <details id="results-sql" class="sql-disclosure" hidden>
+        <summary>{{ icon('code') }} Generated SQL</summary>
+        <pre id="sql-box" class="sql-box"></pre>
+      </details>
+      <div id="results-meta" class="results-meta" role="status"></div>
+      <div id="results-empty" class="manage-empty empty-action">
+        <p id="results-empty-text">Ask a question in Chat to see the results here.</p>
+        <button id="results-open-chat" class="btn-secondary small" data-go-to="chat" type="button">Open Chat</button>
+      </div>
+      <div id="results-data" class="table-wrap hidden" tabindex="0" role="region" aria-label="Query results">
+        <table id="results-table">
+          <thead><tr></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="results-pagination" class="pagination"></div>
+    </section>
+
+    <section id="tab-dashboard" class="tab-content">
+      <div class="page-head">
+        <div><h1>Dashboard</h1><p>Visualize the results of your latest query.</p></div>
+        <button id="generate-dashboard-btn" class="btn-primary small" disabled>Generate dashboard</button>
+      </div>
+      <div id="dashboard-empty" class="manage-empty empty-action"><p>Ask a question in Chat to get data for a dashboard.</p><button type="button" class="btn-secondary small" data-go-to="chat">Open Chat</button></div>
+      <p id="dashboard-status" class="manage-empty" role="status" hidden></p>
+      <div id="kpi-cards" class="kpi-cards"></div>
+      <div id="charts-grid" class="charts-grid"></div>
+    </section>
+
+    <section id="tab-insights" class="tab-content">
+      <div class="page-head">
+        <div><h1>Insights</h1><p>Review the patterns and data quality of your latest result.</p></div>
+        <button id="generate-insights-btn" class="btn-primary small" disabled>Analyze data</button>
+      </div>
+      <div id="insights-empty" class="manage-empty empty-action"><p>Ask a question in Chat to get data to analyze.</p><button type="button" class="btn-secondary small" data-go-to="chat">Open Chat</button></div>
+      <p id="insights-status" class="manage-empty" role="status" hidden></p>
+      <div id="insights-commentary" class="insights-commentary"></div>
+      <div id="insights-stats" class="insights-stats"></div>
+    </section>
+    <section id="tab-dictionary" class="tab-content">
+      <div class="manage-head">
+        <div>
+          <h1 class="manage-title">Data dictionary</h1>
+          <p class="manage-sub">What DataPilot understood about this database. Review, correct or confirm it &mdash; entering metadata is optional.</p>
+        </div>
+        <div class="manage-tools">
+          <input type="text" id="dict-search" aria-label="Search tables and columns" placeholder="Search tables and columns...">
+          <select id="dict-filter" aria-label="Filter table reviews">
+            <option value="review">Needs review</option>
+            <option value="all">All tables</option>
+            <option value="confirmed">Confirmed</option>
+          </select>
+          <select id="dict-scope" aria-label="Confirmation scope" title="Who a confirmation applies to">
+            <option value="user">Only me</option>
+            <option value="database">Everyone using this saved connection</option>
+            <option value="tenant">My whole organisation</option>
+          </select>
+        </div>
+      </div>
+      <div id="dict-counts" class="state-counts"></div>
+      <div id="dict-empty" class="manage-empty">Connect a database to see what DataPilot understood.</div>
+      <div id="dict-tables" class="dict-list"></div>
+      <h2 class="manage-section">Relationships</h2>
+      <div id="dict-rels" class="rel-list"></div>
+    </section>
+
+    <section id="tab-approvals" class="tab-content">
+      <div class="manage-head">
+        <div>
+          <h1 class="manage-title">Approvals</h1>
+          <p class="manage-sub">Corrections and confirmations that need an independent decision before DataPilot uses them.</p>
+          {% if workspace_role == 'admin' %}<p class="manage-sub">SQL Experts make the decisions on this page.</p>{% endif %}
+        </div>
+        <div class="manage-tools">
+          <select id="appr-filter" aria-label="Filter approvals">
+            <option value="awaiting_confirmation">Waiting for a decision</option>
+            <option value="approved,rejected,revoked,superseded,expired">Decided</option>
+          </select>
+          <button id="appr-refresh" class="btn-secondary small">Refresh</button>
+        </div>
+      </div>
+      <div id="appr-list" class="appr-list"></div>
+    </section>
+
+    <section id="tab-admin" class="tab-content">
+      <div class="manage-head">
+        <div>
+          <h1 class="manage-title">Administration</h1>
+          <p class="manage-sub" id="admin-tenant"></p>
+        </div>
+      </div>
+      <div class="admin-grid">
+        <div class="admin-card" id="admin-status-card">
+          <h2>System status</h2>
+          <div id="admin-status" class="chip-list"></div>
+          <div id="admin-metrics" class="meta"></div>
+        </div>
+        <div class="admin-card hidden" id="admin-users-card">
+          <h2>Users</h2>
+          <div id="admin-users" class="admin-table" tabindex="0" role="region" aria-label="User list"></div>
+          <h3 class="admin-form-title">Add a user</h3>
+          <form id="admin-user-form" class="admin-form">
+            <label>Username<input id="nu-name" required autocomplete="off"></label>
+            <label>Email<input id="nu-email" type="email" required autocomplete="off"></label>
+            <label>Initial password<input id="nu-pass" type="password" required autocomplete="new-password"></label>
+            <label>Access level<select id="nu-role" required></select></label>
+            <button class="btn-primary small" type="submit">Add user</button>
+          </form>
+          <div id="admin-users-status" class="status" role="status"></div>
+        </div>
+        {% if workspace_role == 'admin' %}{{ connection_sharing() }}{% endif %}
+        <div class="admin-card hidden" id="admin-settings-card">
+          <h2>Organisation settings</h2>
+          <form id="admin-settings-form" class="admin-form settings-form">
+            <label class="checkbox-row"><input type="checkbox" id="st-mfa"> Require two-factor sign-in for everyone</label>
+            <label class="checkbox-row"><input type="checkbox" id="st-ai"> Allow query results to be sent to the AI provider for written explanations</label>
+            <label class="checkbox-row"><input type="checkbox" id="st-four" disabled checked> Four-eyes approval for shared and financial knowledge (always on)</label>
+            <label>Keep conversations and audit-visible data for (days)<input type="number" id="st-retention" min="1" max="3650"></label>
+            <button class="btn-primary small" type="submit">Save settings</button>
+          </form>
+          <div id="admin-settings-status" class="status" role="status"></div>
+        </div>
+        <div class="admin-card hidden" id="admin-audit-card">
+          <h2>Audit trail</h2>
+          <div class="admin-actions"><button id="audit-verify" class="btn-secondary small">Verify integrity</button><span id="audit-verify-result"></span></div>
+          <div id="admin-audit" class="audit-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-account" class="tab-content">
+      <div class="manage-head"><div><h1 class="manage-title">Account</h1><p class="manage-sub" id="acct-summary"></p></div></div>
+      <div class="admin-grid account-grid">
+        <div class="admin-card account-identity">
+          <div class="identity-row">
+            <div class="avatar-editor">
+              {{ avatar('avatar avatar-xl') }}
+              <label class="avatar-upload" for="avatar-input" title="Change profile picture">{{ icon('camera') }}<span class="visually-hidden">Change profile picture</span></label>
+            </div>
+            <div class="identity-text">
+              <h2>{{ username }}</h2>
+              <div class="avatar-actions">
+                <label class="btn-secondary small" for="avatar-input">{{ icon('camera') }} Upload picture</label>
+                <button id="avatar-remove" class="btn-secondary small{% if not avatar_version %} hidden{% endif %}" type="button">{{ icon('trash') }} Remove</button>
+              </div>
+              <input type="file" id="avatar-input" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/gif">
+              <div id="avatar-status" class="status" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+          <dl id="acct-profile" class="profile-data"></dl>
+        </div>
+        <div class="admin-card">
+          <h2>Two-factor sign-in</h2>
+          <p id="mfa-state" class="manage-sub"></p>
+          <button id="mfa-start" class="btn-primary small hidden">Set up an authenticator app</button>
+          <div id="mfa-enrol" class="hidden">
+            <div id="mfa-qr" class="mfa-qr"></div>
+            <p class="manage-sub">Or enter this key manually: <code id="mfa-secret"></code></p>
+            <form id="mfa-confirm-form" class="admin-form"><input id="mfa-code" aria-label="Six-digit authentication code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" maxlength="6" required><button class="btn-primary small" type="submit">Confirm</button></form>
+          </div>
+          <div id="mfa-codes" class="hidden"><p class="manage-sub">Recovery codes &mdash; store them now; they are shown only once:</p><pre id="mfa-codes-list" class="codes"></pre></div>
+          <div id="mfa-status" class="status" role="status"></div>
+        </div>
+        <div class="admin-card">
+          <h2>Password</h2>
+          <p class="manage-sub">Changing your password signs you out on every other device.</p>
+          <form id="pw-change-form" class="admin-form pw-form" novalidate>
+            <label>Current password<input id="pw-current" type="password" autocomplete="current-password" required></label>
+            <label>New password<input id="pw-new" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <label>Repeat new password<input id="pw-new2" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <button class="btn-primary small" type="submit">Change password</button>
+          </form>
+          <div id="pw-change-status" class="status" role="status" aria-live="polite"></div>
+        </div>
+        <div class="admin-card">
+          <h2>Roles and permissions</h2>
+          <div id="acct-roles" class="chip-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="ticket-dialog" class="ticket-dialog" aria-labelledby="ticket-title">
+  <form method="dialog" class="ticket-form" id="ticket-step-1">
+    <h2 id="ticket-title">Request database access</h2>
+    <p class="manage-sub">DataPilot creates a ticket and prepares an email for you to review. Nothing is sent until you press <strong>Send</strong>.</p>
+    <label for="ticket-note">What do you need? <span class="hint">(optional)</span></label>
+    <textarea id="ticket-note" rows="3" maxlength="1000" placeholder="For example: the sales database, to prepare the monthly report."></textarea>
+    <div class="confirm-actions">
+      <button type="button" class="btn-secondary" data-ticket-cancel>Cancel</button>
+      <button type="button" class="btn-primary" id="ticket-prepare">Prepare the email</button>
+    </div>
+    <p id="ticket-status-1" class="status" role="status"></p>
+  </form>
+  <div class="ticket-form hidden" id="ticket-step-2">
+    <h2>Review your email</h2>
+    <p class="ticket-number">Ticket <strong id="ticket-number"></strong></p>
+    <dl class="email-preview">
+      <div><dt>To</dt><dd id="ticket-to"></dd></div>
+      <div><dt>Subject</dt><dd id="ticket-subject"></dd></div>
+    </dl>
+    <pre id="ticket-body" class="email-body" tabindex="0" aria-label="Email text"></pre>
+    <p id="ticket-no-recipient" class="status err hidden">No recipient is configured yet. Ask your administrator to set SUPPORT_EMAIL, or send it from your email app to the right person.</p>
+    <div class="confirm-actions">
+      <button type="button" class="btn-secondary" data-ticket-cancel>Close</button>
+      <a id="ticket-mailto" class="btn-secondary" href="#">Open in my email app</a>
+      <button type="button" class="btn-primary" id="ticket-send">{{ icon('send') }} Send</button>
+    </div>
+    <p id="ticket-status-2" class="status" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<script src="{{ asset_url('js/app.js') }}"></script>
+<script src="{{ asset_url('js/manage.js') }}"></script>
+<script src="{{ asset_url('js/password_toggle.js') }}"></script>
+<script src="{{ asset_url('js/access.js') }}"></script>
+</body>
+</html>

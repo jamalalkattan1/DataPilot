@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="DataPilot - ask your databases in plain language, answered by a local AI">
+  <!-- README banner. Original artwork, Apache-2.0 with this project. -->
+  <defs>
+    <radialGradient id="g" cx="75%" cy="60%" r="80%"><stop offset="0" stop-color="#0f3a2d"/><stop offset="1" stop-color="#05140f"/></radialGradient>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1280" height="320" rx="24" fill="url(#g)"/>
+  <g opacity=".18" stroke="#7fd9a6">
+    <path d="M760 0V320M840 0V320M920 0V320M1000 0V320M1080 0V320M1160 0V320M1240 0V320"/>
+    <path d="M720 60H1280M720 130H1280M720 200H1280M720 270H1280"/>
+  </g>
+  <path d="M700 268 L860 205 L960 228 L1110 120 L1290 70" fill="none" stroke="#c9f27a" stroke-width="5" stroke-linejoin="round" filter="url(#glow)"/>
+  <g fill="#05140f" stroke="#c9f27a" stroke-width="4"><circle cx="860" cy="205" r="11"/><circle cx="960" cy="228" r="11"/></g>
+  <circle cx="1110" cy="120" r="13" fill="#c9f27a" filter="url(#glow)"/>
+  <g transform="translate(72 74)">
+    <rect width="64" height="64" rx="15" fill="#17382f" stroke="#2f6b56"/>
+    <path d="M14 45 L28 35 L36 39 L50 19" fill="none" stroke="#c9f27a" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="14" cy="45" r="5" fill="#17382f" stroke="#c9f27a" stroke-width="3.4"/>
+    <circle cx="32" cy="37" r="5" fill="#17382f" stroke="#c9f27a" stroke-width="3.4"/>
+    <circle cx="50" cy="19" r="5.6" fill="#c9f27a"/>
+  </g>
+  <text x="156" y="122" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" fill="#ffffff">DataPilot</text>
+  <text x="74" y="196" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#dcf6a2">Ask your databases in plain language.</text>
+  <text x="74" y="240" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" fill="#cfe3d8">Local AI through Ollama · validated, read-only SQL · role-based access</text>
+</svg>

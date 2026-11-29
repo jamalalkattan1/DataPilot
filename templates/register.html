@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/datapilot-mark.svg') }}">
+<title>Create account — {{ app_name }}</title>
+<link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
+</head>
+<body class="auth-body">
+  {% include "_auth_intro.html" %}
+  <main class="auth-main">
+  <div class="auth-card">
+    <h1>Create an account</h1>
+    <p class="auth-subtitle">Set up your DataPilot workspace.</p>
+
+    <form id="register-form">
+      <label for="username">Username</label>
+      <input type="text" id="username" required minlength="3" maxlength="40" autocomplete="username">
+      <label for="email">Email</label>
+      <input type="email" id="email" required autocomplete="email">
+      <label for="password">Password</label>
+      <input type="password" id="password" required minlength="8" autocomplete="new-password" aria-describedby="register-password-hint">
+      <p id="register-password-hint" class="field-hint">Use at least 8 characters.</p>
+      <button type="submit" class="btn-primary">Create account</button>
+      <div id="register-status" class="status" role="status"></div>
+    </form>
+
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login_page') }}">Sign in</a></p>
+  </div>
+  </main>
+
+<script src="{{ asset_url('js/password_toggle.js') }}"></script>
+<script>
+document.getElementById("register-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const submit = e.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  const statusEl = document.getElementById("register-status");
+  statusEl.textContent = "Creating account...";
+  statusEl.className = "status";
+  try {
+    const resp = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: document.getElementById("username").value,
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value,
+      }),
+    });
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error);
+    window.location.href = "/";
+  } catch (err) {
+    statusEl.textContent = err.message;
+    statusEl.className = "status err";
+  } finally {
+    submit.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not include passwords, connection strings, host names, personal data or real database contents.**
+        Security problems: please use private vulnerability reporting (see SECURITY.md), not an issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Ideally with the demo database (sample_databases/demo_company.db) or a synthetic one.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error text or logs (redacted)
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Windows 11 / Python 3.12 / DataPilot 1.0.0 / PostgreSQL 16 / qwen2.5-coder:7b"
+    validations:
+      required: true

@@ -1,0 +1,19 @@
+# DataPilot runtime dependencies (SQLite and PostgreSQL support included).
+# Optional drivers and features: requirements-optional.txt. Development and tests: requirements-dev.txt.
+Flask==3.1.3
+python-dotenv==1.2.4
+SQLAlchemy==2.0.32
+pandas>=2.2.3,<3
+openpyxl==3.1.5
+reportlab==4.2.2
+Pillow>=10.0        # profile pictures are decoded and re-encoded (core/avatars.py); also needed by reportlab
+psycopg2-binary>=2.9.10
+PyMySQL==1.1.1
+cryptography==50.0.2
+Werkzeug==3.1.9
+truststore==0.10.4
+numpy>=1.26
+sqlglot==30.22.0
+PyJWT[crypto]==2.15.0
+segno==1.6.6
+waitress==3.0.2

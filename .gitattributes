@@ -1,0 +1,13 @@
+# Normalise text files; shell scripts must keep LF so they run on Linux/macOS even after a Windows checkout.
+* text=auto
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.npz binary
+*.db binary
+
+# Vendored upstream sources are kept byte-for-byte (tests/test_date_windows_fidelity.py checks their blob SHAs):
+# never convert their line endings, whatever core.autocrlf is set to on the machine that checks them out.
+third_party/wrenai/** -text

@@ -1,0 +1,42 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DataPilot: development server (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "env": { "PORT": "5003", "DATAPILOT_HOST": "127.0.0.1" },
+      "justMyCode": true,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "DataPilot: waitress server",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/serve.py",
+      "cwd": "${workspaceFolder}",
+      "env": { "PORT": "5003", "DATAPILOT_HOST": "127.0.0.1" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Check local model (Ollama)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/check_llm.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Tests: current file",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "-p", "no:cacheprovider", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "env": { "LLM_PROVIDER": "none", "EMBEDDING_PROVIDER": "local" },
+      "console": "integratedTerminal"
+    }
+  ]
+}

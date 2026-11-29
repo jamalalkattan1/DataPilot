@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "DataPilot: setup (Windows)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/windows/setup.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "DataPilot: setup (Linux/macOS)",
+      "type": "shell",
+      "command": "bash scripts/unix/setup.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "DataPilot: start",
+      "type": "shell",
+      "windows": { "command": "powershell -ExecutionPolicy Bypass -File scripts/windows/start.ps1" },
+      "command": "bash scripts/unix/start.sh",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "DataPilot: run tests",
+      "type": "shell",
+      "windows": { "command": "powershell -ExecutionPolicy Bypass -File scripts/windows/run_tests.ps1" },
+      "command": "bash scripts/unix/run_tests.sh",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "DataPilot: lint (ruff)",
+      "type": "shell",
+      "windows": { "command": ".venv/Scripts/python -m ruff check ." },
+      "command": ".venv/bin/python -m ruff check .",
+      "problemMatcher": []
+    }
+  ]
+}

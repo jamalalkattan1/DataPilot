@@ -1,0 +1,2 @@
+sentence-transformers/all-MiniLM-L6-v2, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Weights converted to float16 numpy arrays; vocabulary unchanged.

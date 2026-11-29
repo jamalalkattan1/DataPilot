@@ -1,0 +1,87 @@
+# ---------------------------------------------------------------------------------------------------------------------
+# DataPilot .gitignore - secrets, runtime state, user data and machine files must never be committed.
+# ---------------------------------------------------------------------------------------------------------------------
+
+# Secrets and local configuration (only the *.example templates are tracked)
+.env
+.env.*
+!.env.example
+!.env.production.example
+deploy/tailscale-policy.hujson
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.mobileconfig
+keyring.json
+
+# Runtime state: accounts, sessions, conversations, indexes, caches, audit chain (created on first run)
+instance/
+uploaded_sqlite/
+knowledge_shards/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.jobs
+*.sqlite
+*.sqlite3
+!sample_databases/demo_company.db
+audit_log.jsonl
+*.jsonl
+
+# Optional large media (offered in the UI only when present)
+static/media/
+
+# Logs, test and tool output
+*.log
+logs/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+junit*.xml
+.ruff_cache/
+.mypy_cache/
+evaluation/**/results/
+evaluation/**/data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+.venv-*/
+venv/
+env/
+
+# Editors and operating systems (shared VS Code settings in .vscode/ are tracked)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archives and backups
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.bak
+*.patch
+
+# Result files written by the verification scripts
+windows_junit.xml
+windows_verification.json
+app_lifecycle_result.json

@@ -1,0 +1,46 @@
+{% from '_icons.html' import icon, brand_mark %}
+{% set registering = request.endpoint == 'register_page' %}
+<section class="auth-intro" aria-label="{{ app_name }} overview">
+  <img class="auth-art" src="{{ url_for('static', filename='images/register-art.svg' if registering else 'images/auth-art.svg') }}" width="1120" height="1400" alt="" fetchpriority="high">
+  <div class="brand">{{ brand_mark() }}<span>{{ app_name }}</span></div>
+  <div class="auth-intro-copy">
+    <p class="auth-statement">{% if registering %}From a question<br>to a query.{% else %}Ask your data.<br>See the SQL.{% endif %}</p>
+    <p>Explore connected databases in plain language, see how each answer was produced, and inspect the results.</p>
+  </div>
+  {% if intro_video %}
+  <button type="button" class="auth-video-btn" id="auth-video-open" aria-haspopup="dialog" aria-controls="auth-video-dialog">
+    <span class="auth-video-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+    <span class="auth-video-text"><b>Watch the DataPilot video</b><small>See how it works · 1½ minutes · Arabic narration</small></span>
+  </button>
+  {% endif %}
+  <div class="auth-flow" aria-hidden="true">
+    <span>{{ icon('chat') }} Question</span>
+    <span>{{ icon('code') }} SQL</span>
+    <span>{{ icon('results') }} Results</span>
+  </div>
+</section>
+{% if intro_video %}
+<dialog id="auth-video-dialog" class="auth-video-dialog" aria-labelledby="auth-video-title">
+  <div class="auth-video-head">
+    <h2 id="auth-video-title">DataPilot introduction</h2>
+    <button type="button" class="auth-video-close" id="auth-video-close" aria-label="Close the video">&times;</button>
+  </div>
+  <video id="auth-video" controls playsinline preload="none" src="{{ url_for('static', filename='media/datapilot-intro.mp4') }}">
+    Your browser cannot play this video.
+  </video>
+</dialog>
+<script>
+(() => {
+  const dlg = document.getElementById("auth-video-dialog"), video = document.getElementById("auth-video");
+  if (!dlg || !video) return;
+  document.getElementById("auth-video-open").addEventListener("click", () => {
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    video.play().catch(() => {});            // autoplay may be refused; the controls are there
+  });
+  const close = () => { video.pause(); if (dlg.open) dlg.close(); };
+  document.getElementById("auth-video-close").addEventListener("click", close);
+  dlg.addEventListener("click", e => { if (e.target === dlg) close(); });   // click outside the player
+  dlg.addEventListener("close", () => video.pause());                      // Esc
+})();
+</script>
+{% endif %}

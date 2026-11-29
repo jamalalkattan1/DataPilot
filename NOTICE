@@ -1,0 +1,17 @@
+DataPilot
+Copyright 2026 The DataPilot contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software and data developed by third parties:
+
+- WrenAI (https://github.com/Canner/WrenAI), Copyright 2024 Canner, Inc., Apache License 2.0.
+  Adapted in core/planning/date_windows.py; verbatim sources and licence in third_party/wrenai/.
+- schemagraph (vdavamse/schemagraph), Apache License 2.0. Adapted in core/sql_cost.py.
+- all-MiniLM-L6-v2 sentence model (sentence-transformers), Apache License 2.0. core/rag/data/minilm/.
+- Word vectors derived from spaCy en_core_web_lg 3.8.0 (Explosion AI), MIT License. core/rag/data/wordvec.npz.
+- Princeton WordNet 3.0, WordNet License. core/rag/data/general_nouns.tsv, proper_nouns.txt, wordnet_words.txt.
+- wordfreq word list (Robyn Speer and contributors), CC BY-SA 4.0. core/rag/data/english_words.txt (that file only).
+- Instrument Sans typeface, SIL Open Font License 1.1. static/fonts/.
+
+Details and modifications: THIRD_PARTY_NOTICES.md and core/rag/data/NOTICE.txt.

@@ -1,0 +1,34 @@
+# DataPilot HTTPS over Tailscale with Caddy's INTERNAL CA. scripts/ops/start-production.ps1 fills in the
+# placeholders and writes the runtime file to instance/caddy/Caddyfile; edit this template, not the generated file.
+# (The earlier LAN version is kept as deploy/Caddyfile.lan.template for rollback.)
+#   {{SITE}}       https://<device>.<tailnet>.ts.net:<port>, e.g. https://my-server.example-tailnet.ts.net:5443
+#   {{BIND}}       this device's Tailscale IPv4 address, e.g. 100.x.y.z - Caddy listens ONLY there: not on Wi-Fi/LAN,
+#                  not on 0.0.0.0, not on localhost.
+#   {{UPSTREAM}}   the waitress app on loopback, 127.0.0.1:5003
+#   {{ACCESS_LOG}} log file
+# Certificates: "tls internal" = Caddy's own local CA (root 10 years, intermediate 7 days, site certificate 12 hours, all renewed
+# automatically while Caddy runs). Nothing is requested from Tailscale or any public CA, so the name is not published in
+# Certificate Transparency logs. The CA (including its private keys) lives in Caddy's data directory, %AppData%\Caddy\pki\
+# authorities\local, outside this project; only the PUBLIC root certificate is ever copied (to instance\tls\, for clients).
+# skip_install_trust: Caddy never adds its root to this laptop's trust stores by itself.
+{
+	admin localhost:2019
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+{{SITE}} {
+	bind {{BIND}}
+	tls internal
+	encode gzip
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy {{UPSTREAM}}
+	log {
+		output file {{ACCESS_LOG}} {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
