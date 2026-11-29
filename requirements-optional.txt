@@ -12,4 +12,4 @@ pyodbc>=5.1,<6
 pypdf>=6.21.4
 
 # AWS KMS envelope encryption of tenant keys (core/kms.py, DATAPILOT_KMS_PROVIDER=aws)
-boto3>=1.34
+boto3>=1.44.12
