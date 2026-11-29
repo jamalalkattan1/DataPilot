@@ -98,7 +98,7 @@ def test_st_f24_2_probes_run_in_a_read_only_session_postgresql():
     with engine.begin() as c:
         c.exec_driver_sql("DROP TABLE IF EXISTS f24_t")
         c.exec_driver_sql("CREATE TABLE f24_t (id int primary key, c int, name text)")
-        c.exec_driver_sql("INSERT INTO f24_t SELECT g, mod(g, 13), 'v' || g FROM generate_series(1, 500) g")
+        c.exec_driver_sql("INSERT INTO f24_t SELECT g, g % 13, 'v' || g FROM generate_series(1, 500) g")
     seen = []
 
     @event.listens_for(engine, "before_cursor_execute")

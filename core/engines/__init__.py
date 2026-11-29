@@ -1,10 +1,9 @@
 """Engine adapter registry (Phase 5.5). `get_adapter(dialect)` returns the adapter for an SQLAlchemy dialect name."""
 from core.engines.base import EngineAdapter
 from core.engines.mssql import MSSQLAdapter
-from core.engines.relational import MySQLAdapter, PostgreSQLAdapter, RelationalAdapter, SQLiteAdapter
+from core.engines.relational import PostgreSQLAdapter, RelationalAdapter, SQLiteAdapter
 
-_ADAPTERS = {"sqlite": SQLiteAdapter(), "postgresql": PostgreSQLAdapter(), "mssql": MSSQLAdapter(),
-             "mysql": MySQLAdapter(), "mariadb": MySQLAdapter()}
+_ADAPTERS = {"sqlite": SQLiteAdapter(), "postgresql": PostgreSQLAdapter(), "mssql": MSSQLAdapter()}
 _GENERIC = RelationalAdapter()
 
 
