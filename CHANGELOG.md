@@ -28,6 +28,12 @@ First public release of DataPilot.
     AWS KMS.
 - Production server (waitress), optional indexing worker, and HTTPS deployment templates (Caddy, Tailscale).
 
+### Fixed
+- MySQL / MariaDB (legacy engines): the server's own `information_schema`, `performance_schema`, `mysql` and `sys` schemas
+  are no longer discovered and indexed as user data. Before, their columns could satisfy the validator's column check.
+  Found by the first CI run against MySQL 8.
+- The PostgreSQL read-only probe test no longer uses `%` in driver-level SQL.
+
 ### Open-source preparation
 - New repository with a fresh history.
 - Apache-2.0 licence, NOTICE and third-party notices.

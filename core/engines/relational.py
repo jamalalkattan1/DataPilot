@@ -22,3 +22,12 @@ class PostgreSQLAdapter(RelationalAdapter):
     sqlglot_dialect = "postgres"
     system_namespaces = frozenset({"pg_catalog", "information_schema"})
     system_prefixes = ("pg_toast", "pg_temp")
+
+
+class MySQLAdapter(RelationalAdapter):
+    """MySQL / MariaDB (outside the current scope, ADR-017; used only with DATAPILOT_ENABLE_LEGACY_ENGINES=1). Declares the
+    server's own catalog schemas as system namespaces, so DISCOVERY_NAMESPACES=all never discovers, profiles or indexes them
+    as user data (found by CI against MySQL 8: information_schema tables were indexed and their columns satisfied the
+    validator's column check). The SQL dialect stays sqlglot's default, unchanged from the generic adapter."""
+    name = "mysql"
+    system_namespaces = frozenset({"information_schema", "performance_schema", "mysql", "sys"})
