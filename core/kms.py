@@ -45,17 +45,45 @@ class KMSUnavailable(RuntimeError):
 
 
 def restrict_to_owner(path: str) -> None:
-    """Owner-only access. POSIX: mode 0600 (set at creation). Windows ignores mode bits, so the inherited ACL (often SYSTEM,
-    Administrators and the user) is replaced by one entry granting the current user full control."""
+    """Owner-only access. POSIX: mode 0600 (set at creation). Windows ignores mode bits, so the ACL (often SYSTEM,
+    Administrators and the user) is replaced by one entry granting the current user full control.
+
+    Windows: a new file can carry explicit (non-inherited) entries as well as inherited ones, for example when created by a
+    fully elevated administrator (UAC off, as on GitHub's Windows Server runners). `/inheritance:r` removes only inherited
+    entries, so `/reset` first drops every explicit entry. The result is then read back and must be exactly one entry, the
+    current user with full control and nothing inherited; anything else raises OSError (fail closed)."""
     if os.name != "nt":
         os.chmod(path, 0o600)
         return
     import getpass
     import subprocess
     user = os.environ.get("USERDOMAIN", "") + "\\" + getpass.getuser() if os.environ.get("USERDOMAIN") else getpass.getuser()
-    res = subprocess.run(["icacls", path, "/inheritance:r", "/grant:r", f"{user}:F"], capture_output=True, text=True)
+    name = os.path.basename(path)
+    for args in (["/reset"], ["/inheritance:r", "/grant:r", f"{user}:F"]):
+        res = subprocess.run(["icacls", path, *args], capture_output=True, text=True)
+        if res.returncode != 0:
+            raise OSError(f"could not restrict access to {name} (icacls {args[0]} exit {res.returncode})")
+    entries = _acl_entries(path)
+    ok = (len(entries) == 1 and entries[0][0].lower() in (user.lower(), getpass.getuser().lower())
+          and "(F)" in entries[0][1] and "(I)" not in entries[0][1])
+    if not ok:
+        raise OSError(f"could not restrict access to {name}: ACL is {entries}, expected only {user}:(F)")
+
+
+def _acl_entries(path: str) -> list[tuple[str, str]]:
+    """(principal, permissions) pairs of a file's ACL as printed by `icacls <path>`, e.g. ("HOST\\user", "(F)")."""
+    import re
+    import subprocess
+    res = subprocess.run(["icacls", path], capture_output=True, text=True)
     if res.returncode != 0:
-        raise OSError(f"could not restrict access to {os.path.basename(path)} (icacls exit {res.returncode})")
+        raise OSError(f"could not read access rights of {os.path.basename(path)} (icacls exit {res.returncode})")
+    out = []
+    for line in res.stdout.splitlines():
+        line = line[len(path):] if line.startswith(path) else line
+        m = re.match(r"^\s*(.+?):((?:\([A-Z,]+\))+)\s*$", line)
+        if m:
+            out.append((m.group(1).strip(), m.group(2)))
+    return out
 
 
 class AwsKmsProvider:
