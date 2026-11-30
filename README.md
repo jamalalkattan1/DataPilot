@@ -20,6 +20,9 @@ No question, schema, row or credential is sent to a cloud AI service. DataPilot 
   <img src="docs/images/chat-answer.png" alt="DataPilot answering a question about the demo database with a table and a chart" width="88%">
 </p>
 
+**Demo video (Arabic narration):** [Watch the DataPilot demo, narrated in Arabic](docs/media/DATAPILOT_FINAL_ARABIC_DUBBED_EXTENDED_NARRATED.mp4)
+(MP4, 1080p, 1 min 27 s, 36.5 MB).
+
 ---
 
 ## Contents
